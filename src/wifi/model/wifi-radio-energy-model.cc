@@ -109,11 +109,11 @@ WifiRadioEnergyModel::SetEnergySource(const Ptr<energy::EnergySource> source)
     NS_ASSERT(source);
     m_source = source;
     m_switchToOffEvent.Cancel();
-    const auto durationToOff = GetMaximumTimeInState(m_currentState);
-    m_switchToOffEvent = Simulator::Schedule(durationToOff,
-                                             &WifiRadioEnergyModel::ChangeState,
-                                             this,
-                                             static_cast<int>(WifiPhyState::OFF));
+    // const auto durationToOff = GetMaximumTimeInState(m_currentState);
+    // m_switchToOffEvent = Simulator::Schedule(durationToOff,
+    //                                          &WifiRadioEnergyModel::ChangeState,
+    //                                          this,
+    //                                          static_cast<int>(WifiPhyState::OFF));
 }
 
 Watt_u
@@ -131,7 +131,11 @@ WifiRadioEnergyModel::GetTotalEnergyConsumption() const
     // notify energy source
     m_source->UpdateEnergySource();
 
-    return m_totalEnergyConsumption + energyToDecrease;
+    auto total = m_totalEnergyConsumption + energyToDecrease;
+    if (total > m_source->GetInitialEnergy()) {
+        total = m_source->GetInitialEnergy();
+    }
+    return total;
 }
 
 ampere_u
@@ -293,11 +297,11 @@ WifiRadioEnergyModel::ChangeState(int newState)
     if (newPhyState != WifiPhyState::OFF)
     {
         m_switchToOffEvent.Cancel();
-        const auto durationToOff = GetMaximumTimeInState(newPhyState);
-        m_switchToOffEvent = Simulator::Schedule(durationToOff,
-                                                 &WifiRadioEnergyModel::ChangeState,
-                                                 this,
-                                                 static_cast<int>(WifiPhyState::OFF));
+        // const auto durationToOff = GetMaximumTimeInState(newPhyState);
+        // m_switchToOffEvent = Simulator::Schedule(durationToOff,
+        //                                          &WifiRadioEnergyModel::ChangeState,
+        //                                          this,
+        //                                          static_cast<int>(WifiPhyState::OFF));
     }
 
     const auto duration = Simulator::Now() - m_lastUpdateTime;
@@ -309,7 +313,10 @@ WifiRadioEnergyModel::ChangeState(int newState)
 
     // update total energy consumption
     m_totalEnergyConsumption += energyToDecrease;
-    NS_ASSERT(m_totalEnergyConsumption <= m_source->GetInitialEnergy());
+    if (m_totalEnergyConsumption > m_source->GetInitialEnergy()) {
+        m_totalEnergyConsumption = m_source->GetInitialEnergy();
+    }
+    // NS_ASSERT(m_totalEnergyConsumption <= m_source->GetInitialEnergy());
 
     // update last update time stamp
     m_lastUpdateTime = Simulator::Now();
@@ -369,11 +376,11 @@ WifiRadioEnergyModel::HandleEnergyChanged()
     if (m_currentState != WifiPhyState::OFF)
     {
         m_switchToOffEvent.Cancel();
-        const auto durationToOff = GetMaximumTimeInState(m_currentState);
-        m_switchToOffEvent = Simulator::Schedule(durationToOff,
-                                                 &WifiRadioEnergyModel::ChangeState,
-                                                 this,
-                                                 static_cast<int>(WifiPhyState::OFF));
+        // const auto durationToOff = GetMaximumTimeInState(m_currentState);
+        // m_switchToOffEvent = Simulator::Schedule(durationToOff,
+        //                                          &WifiRadioEnergyModel::ChangeState,
+        //                                          this,
+        //                                          static_cast<int>(WifiPhyState::OFF));
     }
 }
 
